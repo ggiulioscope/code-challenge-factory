@@ -15,6 +15,12 @@ With two people at the table, the coordinator expects the report to name both gu
 
 In your handoff, briefly explain where seating state lives after your refactor, what caused the incorrect report, and how to run your regression test.
 
+## Submission and design choices
+
+Write the Node.js backend in TypeScript and submit your solution as a pull request (PR). You’re welcome to use any backend framework and add a database if the design calls for one.
+
+Organize the refactor so another engineer can follow it. A monorepo is an option. You’re encouraged to improve the unit tests, add integration or end-to-end tests, document the app, or extend it with features that fit the existing contract. Choose what helps your solution.
+
 ## Run locally
 
 Use Node.js 24. From this directory, run `node server.js` and open the local URL it prints. Run `node --test` for the existing checks. The server keeps the hall in memory across page reloads. Restarting the server starts a fresh hall.

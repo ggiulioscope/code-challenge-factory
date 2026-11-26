@@ -33,9 +33,33 @@ Evaluate architecture and debugging independently. For architecture, follow the 
 
 The working checkpoint is `ae4ce31`. The original Spec Kit planning documents describe the earlier remainder exercise. Use the current candidate README for the assignment and the following fixtures to assess the backend independently.
 
+1. **Reported bug — one player receives both winnings.** In `createGameServer`, the round loop sums every winning stake and credits `winners[0]`. Remove that pooled payout. When building each settlement, update that player's balance exactly once by adding their stake on a win or subtracting it on a loss, then record the updated balance in their history row. [Starter source](../candidates/casino-darts/server.js#L369-L377)
+2. **Private bug — unequal opening balances share a wager schedule.** The roster builder caches schedules by round count alone, so the second player can inherit stakes calculated from the first player's opening balance. Compute the schedule separately for each player when creating the roster. If retaining the cache, key it by both opening balance and round count. [Starter source](../candidates/casino-darts/server.js#L350-L358)
+
 | Scenario | Starter observation | Correct settlement |
 | --- | --- | --- |
 | Reported payout. Use the default seeds and ten ordinary rounds. Script the first throws as house 5, Player 1 12, Player 2 17. Supply 10 for every subsequent throw. | Round one records two wins of 10. The balances are 120 and 100. | Each player earns their own 10, so both balances become 110. Nine subsequent ties cost each player 90, leaving 20 apiece. |
 | Private wager check. Start players at 100 and 101 and run three manipulated rounds. | The round-count cache supplies the first player’s schedule to both. The final stakes are 34 and 34, leaving balances of 0 and 1. | The final stakes are 34 and 35. Both players finish at zero through the recorded losses. |
 
 For the report, compare each player's balance before and after the round. The combined total is correct even in the faulty starter. For the private case, compare each recorded stake with the schedule calculated from that player's opening credits. Keep this fixture in the interviewer workspace.
+
+## Reference snippets
+
+Build each schedule when creating the roster for a validated run. For opening balances of 100 and 101 over three rounds, the final entries are 34 and 35.
+
+```js
+const roster = players.map(({ playerId, openingBalance }) => {
+  const schedule = Array(roundCount).fill(Math.floor(openingBalance / roundCount));
+  schedule[roundCount - 1] += openingBalance % roundCount;
+  return { playerId, balance: openingBalance, schedule };
+});
+```
+
+Replace the pooled payout and settlement loop with one posting per throw. For the reported first round, each winner goes from 100 to 110.
+
+```js
+const settlements = throws.map(({ player, score, outcome, stake }) => {
+  player.balance += outcome === "win" ? stake : -stake;
+  return { playerId: player.playerId, score, stake, outcome, balance: player.balance };
+});
+```

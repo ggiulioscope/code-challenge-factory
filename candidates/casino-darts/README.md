@@ -35,6 +35,12 @@ Reproduce the designer’s report and fix the backend so each winning player rec
 
 Refactor the backend so another engineer can follow one player's wager from the run settings through the throw, settlement and balance recorded in history. Preserve the web client and its HTTP contract. Briefly explain where your design puts responsibility for settling a wager and use one round from your test to show how both balances are calculated.
 
+## Submission and design choices
+
+Write the Node.js backend in TypeScript and submit your solution as a pull request (PR). You’re welcome to use any backend framework and add a database if the design calls for one.
+
+Organize the refactor so another engineer can follow it. A monorepo is an option. You’re encouraged to improve the unit tests, add integration or end-to-end tests, document the app, or extend it with features that fit the existing contract. Choose what helps your solution.
+
 ## Interfaces to preserve
 
 `GET /` serves the complete client. `POST /runs` accepts JSON such as `{"roundCount":10,"manipulate":true}`. Both fields are required. On success the server returns HTTP 200 with these JSON fields, in round order and player seed order.

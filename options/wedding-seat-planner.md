@@ -1,39 +1,42 @@
 # Wedding seat planner
 
-Interviewer and starter-author spec. Give the candidate the business case, support report, contract, and assignment. Keep the generation notes and reproduction in this file private.
+Interviewer and starter-author guide. Share the candidate README and starter. Keep the diagnoses and private checks below with the interviewer.
 
-## Business case and support report
+## Business case and contract
 
-A wedding coordinator has a fixed guest list and a handful of tables. Guests have a social group such as family, college friends, or coworkers. Some also name one guest they would especially like to sit with. The coordinator edits table capacities, presses **Organize**, and sees each table's capacity, occupancy, and guest names. They can change their mind and organize again while a plan is being prepared.
+A coordinator seats guests at six tables of five chairs. Organize ranks guests by their average affinity with the whole roster, respects manually locked chairs, and leaves overflow guests unseated. A guest belongs to one table or to the unseated list. Each table with at least two guests reports its weakest pair and their score. Reloading shows the saved hall.
 
-> “I cut the family table from eight seats to six and pressed Organize again. For a moment it showed six people. When I looked back there were eight again. Refreshing the page still showed eight.”
+> “I moved three guests to Table 1, then moved the first one back to Unseated. I could still see two people, but the hall report said ‘One guest seated’.”
 
-## Contract
+## Starter and assessment
 
-- Each accepted Organize request captures the submitted capacities for the whole wedding. The most recently accepted request determines the final plan. Once both requests finish, opening the page again must show that plan.
-- With enough seats, assign every guest ID exactly once and respect each table's capacity. Prefer seating a guest with their named companion, then with their social group. A preference may go unmet to keep a plan feasible. Several answers can be equally good.
-- A capacity must be a nonnegative whole number. If the submitted tables cannot seat everyone or a capacity is invalid, explain the problem and keep the last accepted settings and plan.
+The starter keeps the Node.js HTTP handlers, in-memory hall, seating rules, reports, and embedded web client in one JavaScript file. The candidate refactors the backend, preserves the client and HTTP contract, fixes the reported defect, and supplies a repeatable regression test. Assess whether another engineer can trace a move through storage and reporting, and whether the test catches the first incorrect result.
 
-## Candidate assignment and evaluation
+## Interviewer-only bugs and repairs
 
-Refactor the backend so another engineer can follow how a settings change becomes a saved seating plan. Investigate the report, repair the defect, and add a repeatable regression test. Preserve the existing web client and its HTTP contract. In the handoff, explain what owns the seating state, when a plan becomes current, and how the test exposes the original failure.
+1. **Reported bug — a vacant chair hides a pair.** In `snapshot`, `seats.slice(0, table.guests.length)` treats the guest count as the last occupied chair. After seating A, B, C and removing A, the chairs are `[null, B, C, null, null]`. Slicing to length two drops C, so the report cannot find a pair. Pass `table.guests` to `weakestPair` and keep the chair array for display. Verify that both the move response and a fresh `GET /plan` report B and C, their affinity, and the corresponding color. [Starter source](../candidates/wedding-seat-planner/server.js#L99-L105)
+2. **Private bug — locking an automatically seated guest can take a neighbor’s chair.** In the same-table branch of `move`, `target.guests.indexOf(guestId)` returns the guest-list position. That position can differ from the physical chair when another guest has a reservation. Before writing the new lock, look up the occupant in the current layout with `seatSlots(target).indexOf(guestId)`. To check, manually seat A and B, unseat A, then organize. Lock the new occupant of the first chair. Both occupants must keep their chairs and distinct locks after reload. [Starter source](../candidates/wedding-seat-planner/server.js#L110-L118)
 
-Evaluate architecture and debugging independently. For architecture, trace a request from validation through allocation to storage and ask which representation owns each fact. For debugging, look for a test that fails on the starter and verifies the saved plan after overlapping requests finish. Accept different module layouts and seating arrangements that meet the contract.
+Run `node --test interviewer/wedding-seat-planner/acceptance.test.js` from the repository root. The final two cases exercise these defects over HTTP. [Private acceptance tests](../interviewer/wedding-seat-planner/acceptance.test.js#L146-L182)
 
-## Starter generation
+## Reference snippets
 
-- Put the entire runnable prototype in one large plain JavaScript file, `server.js`. Use Node's standard library, in-memory state, and embedded HTML, CSS, and browser JavaScript. Start with `node server.js`. A short candidate brief and passing smoke tests using `node --test` can sit alongside it.
-- Seed twelve guests and two tables with capacities eight and six. Give the first eight guests a shared group and the first table as their natural grouping under the starter's stable guest and table order. Include a named companion and at least two guests with the same display name but different IDs. A greedy allocator is sufficient.
-- Let the prototype grow around one HTTP handler. Mix fixture loading, affinity scoring, job handling, and response shaping. Include plausible leftovers such as an unused CSV importer, a mock venue lookup, and an older scoring function. Keep a single intentional correctness defect in the live path.
-- Embed a working, thin client. POST /organize accepts the capacity snapshot and acknowledges the job before computation finishes. GET /plan exposes job activity and the last published plan with its capacities. The client can submit again while a job is running. It reads one snapshot at a time and renders server values, including an invalid result or a validation error. Reload reads the same server state. All allocation and job ordering belong to the backend.
-- Give the asynchronous planning step a controllable completion point. A small variable delay can make overlapping jobs finish in either order during a demo. Tests must be able to release a specific pending job directly. Ship smoke coverage for a single request, including guest uniqueness and capacity.
+In `snapshot`, use the table membership to calculate the pair. With chairs `[null, B, C, null, null]`, the report compares B with C and the client still receives all five chair positions.
 
-## Interviewer-only defect and acceptance check
+```js
+const tables = room.tables.map(table => {
+  const weakest = weakestPair(table.guests, room.affinities);
+  return { ...table, seats: seatSlots(table), capacity, weakest, level: level(weakest?.score) };
+});
+```
 
-The starter computes each job from a valid snapshot, then unconditionally publishes it on completion. Each result is internally consistent. The corruption happens when an earlier job publishes after a newer one. Keep enough capacity in both snapshots so each passes validation independently.
+In `move`, resolve the chair before adding a same-table lock. This preserves a neighbor's existing reservation and also handles a guest already in Unseated.
 
-1. Submit A with capacities 8 and 6. Hold A after it captures the settings.
-2. Submit B with capacities 6 and 6. Release B and read GET /plan. Both tables should contain six guests.
-3. Release A, wait for idle, and read GET /plan again as a fresh client. The starter now returns the old 8-and-6 settings and eight guests at the first table. The repaired backend must still return B's settings and assignments, with all twelve guest IDs present exactly once.
-
-Also exercise ordinary sequential edits so the repair still accepts later changes. The regression should control completion order without sleeps. A browser-only display fix leaves the final GET incorrect.
+```js
+if (source === target) {
+  if (target && !Object.hasOwn(target.locks, guestId)) {
+    target.locks[guestId] = seatSlots(target).indexOf(guestId);
+  }
+  return;
+}
+```
