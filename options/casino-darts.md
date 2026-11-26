@@ -6,7 +6,7 @@ Interviewer and starter-author spec. Give the candidate the business case, suppo
 
 A game designer wants a local darts simulator that makes wins, losses, and balances easy to inspect. The operator chooses the number of rounds, optionally checks **Manipulate**, and presses **Run**. Each round the house throws once and each player throws once. Players bet automatically. The results screen shows each throw, stake, outcome, and balance after settlement, followed by the players' final balances. The simulator uses fictional whole credits.
 
-> “I gave everyone 100 credits and ticked Manipulate. Ten rounds worked. When I tried three, the house won every round but everyone still had one credit. Where did that credit come from?”
+> “I left Manipulate unchecked and ran ten rounds. Both players won a 10-credit wager in the same round. Player 1 gained 20 credits and Player 2’s balance stayed the same.”
 
 ## Contract
 
@@ -25,19 +25,17 @@ Evaluate architecture and debugging independently. For architecture, follow the 
 
 - Put the entire runnable prototype in one large plain JavaScript file, `server.js`. Use Node's standard library, in-memory run data, and embedded HTML, CSS, and browser JavaScript. Start with `node server.js`. A short candidate brief and passing smoke tests using `node --test` can sit alongside it.
 - Seed two players with stable IDs and 100 credits each. Allow backend fixtures to supply different starting balances. Ten rounds is the default. Use a replaceable source of throws so a test can settle an ordinary round with known scores.
-- Mix routing, run configuration, mutable player records, round history, and response shaping in the prototype. Include a few credible leftovers such as an unused leaderboard formatter, a mock tournament loader, and an abandoned odds helper. Keep a single intentional correctness defect in the live path.
+- Mix routing, run configuration, mutable player records, round history, and response shaping in the prototype. Include a few credible leftovers such as an unused leaderboard formatter, a mock tournament loader, and an abandoned odds helper. Use the two backend defects described below.
 - GET / serves the complete client. POST /runs accepts the round count and manipulation flag and returns the simulated run, including all rounds and final balances. The client renders the returned numbers verbatim and displays server validation errors. All throws, stakes, settlement, and history are backend responsibilities.
 - Ship passing smoke coverage for a divisible opening balance and for ordinary score comparisons. Keep the diagnostic fixture below in the interviewer's copy.
 
-## Interviewer-only defect and acceptance check
+## Interviewer-only acceptance checks
 
-Seed a mismatch between wager planning and settlement. The planner builds an accurate per-player schedule including the final remainder. An older settlement routine still reads the cached base stake for every round. History and balances both use the amount actually settled, so they agree with each other even when the wrong amount was wagered. The default ten-round demo masks the defect.
+The working checkpoint is `ae4ce31`. The original Spec Kit planning documents describe the earlier remainder exercise. Use the current candidate README for the assignment and the following fixtures to assess the backend independently.
 
-| Check | Expected evidence |
-| --- | --- |
-| 100 credits, ten manipulated rounds | Ten losses of 10, final balance 0. This should already pass on the starter. |
-| 100 credits, three manipulated rounds | The first two balances are 67 and 34. The starter charges 33 again and leaves 1. The repair records a final stake of 34 and a balance of 0. |
-| Two players starting at 100 and 101, three manipulated rounds | Final stakes are 34 and 35 respectively. Both balances reach 0 through recorded losses. |
-| 100 credits, three ordinary rounds, scripted loss/loss/win | The last stake is still 34. The win moves the balance from 34 to 68, which is also the reported final balance. |
+| Scenario | Starter observation | Correct settlement |
+| --- | --- | --- |
+| Reported payout. Use the default seeds and ten ordinary rounds. Script the first throws as house 5, Player 1 12, Player 2 17. Supply 10 for every subsequent throw. | Round one records two wins of 10. The balances are 120 and 100. | Each player earns their own 10, so both balances become 110. Nine subsequent ties cost each player 90, leaving 20 apiece. |
+| Private wager check. Start players at 100 and 101 and run three manipulated rounds. | The round-count cache supplies the first player’s schedule to both. The final stakes are 34 and 34, leaving balances of 0 and 1. | The final stakes are 34 and 35. Both players finish at zero through the recorded losses. |
 
-Grade the repair through settled rounds as well as the summary. Setting final balances to zero in manipulated mode would leave the wrong transaction in history and the ordinary run would still pay the wrong amount.
+For the report, compare each player's balance before and after the round. The combined total is correct even in the faulty starter. For the private case, compare each recorded stake with the schedule calculated from that player's opening credits. Keep this fixture in the interviewer workspace.

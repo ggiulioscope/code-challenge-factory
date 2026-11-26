@@ -1,8 +1,12 @@
 # Casino Darts
 
-A game designer uses this local simulator to inspect throws, wagers and balances. Choose a round count, optionally check **Manipulate**, and press **Run**. Use **← Previous** and **Next →** to review each round on the dartboard. The board marks the casino with **C** and the two players with **1** and **2**. Beside the board, each player’s result shows how many credits they won or lost against the casino. The round history lists the casino’s throw first, followed by each player’s throw and settlement.
+Game designers use Casino Darts to play through proposed wagering rules with fictional credits. Two players compete independently against the same casino throw. Designers use the round history to check whether each player received or spent the credits their result called for.
 
-> “I gave everyone 100 credits and ticked Manipulate. Ten rounds worked. When I tried three, the house won every round but everyone still had one credit. Where did that credit come from?”
+## User report
+
+> “I left Manipulate unchecked and ran ten rounds. In one round both players beat the casino. Both rows said ‘Won’ and both stakes were 10 credits, but Player 1’s balance went up by 20 and Player 2’s stayed the same. I expected each player to gain 10.”
+
+To see what the designer saw, run ten rounds with **Manipulate** unchecked. In **Round history**, find a round where both players won and compare each balance with that player's balance one round earlier. For round one, compare against the 100 opening credits. Throws are random, so you may need another run. Use **← Previous** and **Next →** to revisit the throws on the board.
 
 ## Run locally
 
@@ -27,9 +31,9 @@ node --test
 
 ## Assignment
 
-Investigate the support report, repair the defect, and refactor the backend so another engineer can trace a credit from the opening balance through settlement. Preserve the web client and its HTTP contract. Explain which data owns each player's stake and show how the recorded rounds account for a final balance.
+Reproduce the designer’s report and fix the backend so each winning player receives their own payout. Add a repeatable regression test with known throws. Run it against the starter and your repair: it should identify the first incorrect player balance in the starter and pass with your fix.
 
-Run the same regression test with identical inputs against the starter and your repair. On the starter, its first failing assertion should identify the player, round, expected stake and actual stake. On the repair, the test should pass.
+Refactor the backend so another engineer can follow one player's wager from the run settings through the throw, settlement and balance recorded in history. Preserve the web client and its HTTP contract. Briefly explain where your design puts responsibility for settling a wager and use one round from your test to show how both balances are calculated.
 
 ## Interfaces to preserve
 

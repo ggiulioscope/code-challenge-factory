@@ -30,7 +30,7 @@ function sendJson(response, status, data) {
   response.end(JSON.stringify(data));
 }
 
-const page = `<!doctype html>
+const renderPage = openingBalances => `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -59,6 +59,7 @@ const page = `<!doctype html>
     th, td { font-size: .94rem; padding: .35rem .55rem; text-align: right; border-bottom: 1px solid #cbd4c9; }
     th:first-child, td:first-child { text-align: left; }
     table + table { margin-top: 1.25rem; }
+    .balance-step { display: inline-block; white-space: nowrap; }
     dl { display: flex; flex-wrap: wrap; gap: 1rem 3rem; border-top: 2px solid; padding-top: .75rem; }
     dd { margin: 0; font-size: 1.65rem; }
     #message { color: #922d23; }
@@ -247,6 +248,7 @@ const page = `<!doctype html>
   function showRun(game) {
     setReplay(game.rounds);
     append(results, "h2", "Round history");
+    const previousBalances = ${JSON.stringify(openingBalances)};
     for (const round of game.rounds) {
       const table = append(results, "table");
       append(table, "caption", "Round " + round.roundNumber);
@@ -259,14 +261,19 @@ const page = `<!doctype html>
       append(casino, "th", "Casino").scope = "row";
       append(casino, "td", round.houseScore);
       casino.insertCell().colSpan = 3;
-      for (const player of round.players) {
+      for (const [index, player] of round.players.entries()) {
         const row = body.insertRow();
         append(row, "th", playerName(player.playerId)).scope = "row";
         append(row, "td", player.score);
         append(row, "td", player.stake);
         const won = player.outcome === "win";
         append(row, "td", won ? "Won" : "Lost").className = won ? "won" : "lost";
-        append(row, "td", player.balance);
+        const balanceCell = append(row, "td");
+        const sign = won ? " + " : " − ";
+        append(balanceCell, "span", previousBalances[index] + sign + player.stake + " expected").className = "balance-step";
+        balanceCell.append(" ");
+        append(balanceCell, "strong", "→ " + player.balance).className = "balance-step";
+        previousBalances[index] = player.balance;
       }
     }
     append(results, "h2", "Final balances");
@@ -308,9 +315,11 @@ const page = `<!doctype html>
 </body></html>`;
 
 function createGameServer({ players = defaultPlayers, nextThrow = randomThrow } = {}) {
+  const schedulesByRoundCount = new Map();
   return http.createServer(async (request, response) => {
     if (request.method === "GET" && request.url === "/") {
-      response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(page);
+      const openingBalances = players.map(player => player.openingBalance);
+      response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(renderPage(openingBalances));
       return;
     }
     if (request.method !== "POST" || request.url !== "/runs") {
@@ -339,23 +348,33 @@ function createGameServer({ players = defaultPlayers, nextThrow = randomThrow } 
     }
 
     const roster = players.map(({ playerId, openingBalance }) => {
-      const baseStake = Math.floor(openingBalance / roundCount);
-      const schedule = Array(roundCount).fill(baseStake);
-      schedule[roundCount - 1] += openingBalance % roundCount;
-      return { playerId, balance: openingBalance, schedule };
+      if (!schedulesByRoundCount.has(roundCount)) {
+        const baseStake = Math.floor(openingBalance / roundCount);
+        const schedule = Array(roundCount).fill(baseStake);
+        schedule[roundCount - 1] += openingBalance % roundCount;
+        schedulesByRoundCount.set(roundCount, schedule);
+      }
+      return { playerId, balance: openingBalance, schedule: schedulesByRoundCount.get(roundCount) };
     });
 
     const rounds = [];
     for (let roundNumber = 1; roundNumber <= roundCount; roundNumber++) {
       const houseScore = manipulate ? 20 : nextThrow();
-      const settlements = [];
-      for (const player of roster) {
+      const throws = roster.map(player => {
         const score = manipulate ? randomThrow() : nextThrow();
         const outcome = score > houseScore ? "win" : "loss";
         const stake = player.schedule[roundNumber - 1];
-        player.balance += outcome === "win" ? stake : -stake;
-        settlements.push({ playerId: player.playerId, score, stake, outcome, balance: player.balance });
+        return { player, score, outcome, stake };
+      });
+      const winners = throws.filter(entry => entry.outcome === "win");
+      if (winners.length) {
+        const payout = winners.reduce((sum, entry) => sum + entry.stake, 0);
+        winners[0].player.balance += payout;
       }
+      const settlements = throws.map(({ player, score, outcome, stake }) => {
+        if (outcome === "loss") player.balance -= stake;
+        return { playerId: player.playerId, score, stake, outcome, balance: player.balance };
+      });
       rounds.push({ roundNumber, houseScore, players: settlements });
     }
     const finalBalances = rounds.at(-1).players.map(({ playerId, balance }) => ({ playerId, balance }));

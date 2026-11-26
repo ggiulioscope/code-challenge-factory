@@ -82,31 +82,26 @@ test("ordinary rounds settle higher, lower and tied throws against one house sco
 });
 
 test("each player settles the scheduled remainder on final wins and losses", async t => {
-  const players = [
-    { playerId: "p1", openingBalance: 100 },
-    { playerId: "p2", openingBalance: 101 },
-  ];
   const throws = [10, 1, 20, 10, 10, 1, 10, 20, 1];
-  const origin = await startServer(t, { players, nextThrow: () => throws.shift() });
-  const stakes = [[33, 33], [33, 33], [34, 35]];
+  const origin = await startServer(t, { nextThrow: () => throws.shift() });
+  const stakes = [33, 33, 34];
   for (const manipulate of [true, false]) {
     const game = await runGame(origin, 3, manipulate);
     const balances = manipulate
-      ? [[67, 68], [34, 35], [0, 0]]
-      : [[67, 134], [34, 101], [68, 66]];
+      ? [[67, 67], [34, 34], [0, 0]]
+      : [[67, 133], [34, 100], [68, 66]];
     assert.equal(game.rounds.length, 3);
     for (const [i, round] of game.rounds.entries()) {
-      assert.equal(round.players.length, players.length);
+      assert.deepEqual(round.players.map(player => player.playerId), ["p1", "p2"]);
       for (const [j, player] of round.players.entries()) {
-        assert.equal(player.playerId, players[j].playerId);
-        const expected = stakes[i][j];
+        const expected = stakes[i];
         assert.equal(player.stake, expected,
           `${player.playerId}, round ${i + 1}: expected stake ${expected}, actual ${player.stake}`);
         assert.equal(player.balance, balances[i][j]);
       }
     }
-    assert.deepEqual(game.finalBalances, players.map(({ playerId }, j) => ({
-      playerId, balance: balances[2][j],
-    })));
+    assert.deepEqual(game.finalBalances, [
+      { playerId: "p1", balance: balances[2][0] }, { playerId: "p2", balance: balances[2][1] },
+    ]);
   }
 });
