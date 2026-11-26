@@ -25,3 +25,27 @@ A shared evaluator with per-division configuration is easy to audit and limits a
 ### What to look for
 
 Ask who can add a new local rule without coordinating a release and whether that change could suppress central review. Reward a concrete ownership model tied to the behavior of the sample.
+
+## Reference snippets
+
+The shared engine owns the mandatory reviewer. A division can supply a threshold from configuration or contribute a function that adds local reviewers. In this example, reaching the threshold triggers local review.
+
+```ts
+type RequestFacts = { restricted: boolean; amount: number };
+type LocalRule = (facts: RequestFacts) => readonly string[];
+
+function thresholdRule(limit: number): LocalRule {
+  return facts => facts.amount >= limit ? ["division"] : [];
+}
+
+function reviewers(facts: RequestFacts, local: LocalRule): string[] {
+  const mandatory = facts.restricted ? ["central"] : [];
+  return [...new Set([...mandatory, ...local(facts)])];
+}
+
+const north = thresholdRule(50);
+assert.deepEqual(reviewers({ restricted: true, amount: 10 }, north), ["central"]);
+assert.deepEqual(reviewers({ restricted: true, amount: 50 }, north), ["central", "division"]);
+```
+
+The assertions use Node's `node:assert/strict`. A division changing its threshold can rerun both to see which decisions it owns.

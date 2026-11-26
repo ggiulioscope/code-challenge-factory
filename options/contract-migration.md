@@ -25,3 +25,26 @@ Adding an optional currency keeps old writers working but old readers may ignore
 ### What to look for
 
 Ask what happens if the first euro record is written today and tomorrow the report release rolls back. Strong answers distinguish rolling back code from making existing data safe.
+
+## Reference snippets
+
+**Optional currency.** Intake validates the tag and treats a missing tag as USD for the legacy contract. The report adapter filters stored entries before projecting away their currency. A legacy 1,250-cent entry and an 800-cent EUR entry produce a USD feed totaling 1,250.
+
+```ts
+function readLegacyFeed(rows: readonly LedgerEntry[]) {
+  return rows
+    .filter(row => row.currency === undefined || row.currency === 'USD')
+    .map(({ id, amount }) => ({ id, amount }));
+}
+```
+
+**Versioned ledgers.** Each purchase is written once, to its originating ledger. The same legacy report now needs USD purchases from both. If a v2 client adds 300 USD cents to the example, the old report must total 1,550 even if its consumer rolls back.
+
+```ts
+function readLegacyFeed(legacy: readonly LegacyEntry[], modern: readonly PurchaseV2[] = []) {
+  const modernUsd = modern
+    .filter(row => row.price.currency === 'USD')
+    .map(row => ({ id: row.id, amount: row.price.minorUnits }));
+  return [...legacy.map(({ id, amount }) => ({ id, amount })), ...modernUsd];
+}
+```

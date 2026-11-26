@@ -20,3 +20,34 @@ Con R salas y B reservas, agrupar y ordenar una vez cuesta O(R + B log B) en el 
 | 15–20 min | «Hay reservas de 08:40 a 09:00 y de 09:45 a 10:00. En la ventana de 09:00 a 09:45, ¿caben 25 minutos? ¿Y 26? Convierte la respuesta en una prueba». | El único hueco utilizable es 09:10–09:35. Con 25 minutos cabe exactamente y con 26 devuelve null. Pide que indique qué prueba inicial debería conservar para el caso de cero minutos de limpieza. |
 
 **Cómo cerrar.** Registra una decisión sobre los límites horarios que la persona justificó con un ejemplo y una prueba que distinguiría su solución de otra incorrecta. Evalúa el requisito nuevo por su razonamiento en vivo, separado del resultado del trabajo en casa.
+
+## Fragmentos de referencia
+
+En `findSlot`, `rooms` contiene solo salas con capacidad suficiente, ordenadas por ID, y las reservas de cada sala ya están ordenadas por inicio. Con el mismo horario gana la primera sala visitada.
+
+```ts
+let best: Slot | null = null;
+for (const room of rooms) {
+  const roomId = Number(room.id);
+  let start = windowStart;
+  for (const booking of bookingsByRoom.get(roomId) ?? []) {
+    if (start + duration <= booking.start) break;
+    start = Math.max(start, booking.end);
+  }
+  const end = start + duration;
+  if (end <= windowEnd && (best === null || start < best.start)) {
+    best = { roomId, start, end };
+    if (start === windowStart) return best;
+  }
+}
+return best;
+```
+
+Para la pregunta de limpieza, consulta también las reservas que queden a menos de diez minutos de la ventana. Si la consulta original recibe los límites como parámetros, usa `windowEnd + limpieza` y `windowStart - limpieza`. En el recorrido, amplía el intervalo ocupado y conserva la duración original de la reunión.
+
+```ts
+for (const booking of bookingsByRoom.get(roomId) ?? []) {
+  if (start + duration <= booking.start - limpieza) break;
+  start = Math.max(start, booking.end + limpieza);
+}
+```

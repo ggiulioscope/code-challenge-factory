@@ -25,3 +25,24 @@ A synchronous Purchasing operation gives Finance an immediate decision and can s
 ### What to look for
 
 Ask whether Finance can still record that an invoice exists even when Purchasing refuses to reopen the order. Look for an explicit distinction between those business facts, and a migration step that actually removes the direct write.
+
+## Reference snippets
+
+**Purchasing command.** Finance inserts the invoice and calls this Purchasing function inside the same savepoint. An invoice arriving after cancellation still commits. The guarded update affects zero orders.
+
+```ts
+function applyInvoice(db: DatabaseSync, orderId: string) {
+  db.prepare("UPDATE orders SET status = 'billed' WHERE id = ? AND status = 'open'").run(orderId);
+}
+```
+
+**Read-time projection.** Finance stores the invoice independently. Purchasing exposes this reader to the buyer screen and exports. Cancellation takes precedence when both facts exist.
+
+```ts
+function orderStatus(db: DatabaseSync, orderId: string) {
+  const status = db.prepare('SELECT status FROM orders WHERE id = ?').get(orderId)?.status;
+  if (status === undefined || status === 'canceled' || status === 'billed') return status;
+  if (status !== 'open') throw new Error('Invalid stored order status');
+  return invoiceFor(db, orderId) === undefined ? 'open' : 'billed';
+}
+```

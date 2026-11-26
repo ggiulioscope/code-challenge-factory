@@ -37,3 +37,7 @@ Ask only the branch-specific question that fits. For another design, ask the can
 Possible replies include “If Finance must accept invoices during a Purchasing outage, I’d decouple receipt from the order update” or “If old readers can bypass our USD feed, I’d isolate EUR storage before enabling it.”
 
 Record one decision the candidate defended with evidence from the PR and one assumption they identified under questioning. A candidate who spots a gap, predicts its effect, and proposes a focused test has demonstrated architectural reasoning even if their submitted code missed the case.
+
+## Interviewer reference snippets
+
+For the order exercise, trace the guarded update or the status projection in [Team boundaries](team-boundaries.md#reference-snippets). For the currency exercise, trace the USD feed across a rollback in [Contract migration](contract-migration.md#reference-snippets).
