@@ -142,3 +142,41 @@ test('overlapping edits cannot silently replace a later published room', async t
   await post('/organize', { version:seated.version },409);
   assert.deepEqual(await read(),latest);
 });
+
+test('the hall report includes both guests after the first chair is vacated', async t => {
+  const { post, read } = await planner(t);
+  let room = await post('/generate', { version: 0, counts: { family: 3, school: 0, work: 0 } });
+  const [first, second, third] = room.unseated;
+  for (const guestId of [first, second, third]) {
+    room = await post('/move', { version: room.version, guestId, destination: 't1' });
+  }
+  room = await post('/move', { version: room.version, guestId: first, destination: 'unseated' });
+  const score = room.affinities[second][third];
+  for (const plan of [room, await read()]) {
+    const table = plan.tables[0];
+    assert.deepEqual(table.seats, [null, second, third, null, null]);
+    assert.deepEqual(table.weakest?.ids.toSorted(), [second, third].sort());
+    assert.equal(table.weakest.score, score);
+    assert.equal(table.level, 'green'); // A family-only roster generates scores of 0.70 or higher.
+  }
+});
+
+test('locking an automatically filled chair preserves its occupant and the adjacent reservation', async t => {
+  const { post, read } = await planner(t);
+  let room = await post('/generate', { version: 0, counts: { family: 4, school: 0, work: 0 } });
+  const [first, neighbor] = room.unseated;
+  for (const guestId of [first, neighbor]) {
+    room = await post('/move', { version: room.version, guestId, destination: 't1' });
+  }
+  room = await post('/move', { version: room.version, guestId: first, destination: 'unseated' });
+  room = await post('/organize', { version: room.version });
+  const chairs = room.tables[0].seats;
+  const occupant = chairs[0];
+  assert.ok(occupant);
+  assert.equal(chairs[1], neighbor);
+  room = await post('/move', { version: room.version, guestId: occupant, destination: 't1' });
+  for (const plan of [room, await read()]) {
+    assert.deepEqual(plan.tables[0].locks, { [occupant]: 0, [neighbor]: 1 });
+    assert.deepEqual(plan.tables[0].seats, chairs);
+  }
+});

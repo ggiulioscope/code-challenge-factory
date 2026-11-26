@@ -99,8 +99,10 @@ function seatSlots(table) {
 function snapshot(room, version) {
   const seated = new Set(room.tables.flatMap(table => table.guests));
   const tables = room.tables.map(table => {
-    const weakest = weakestPair(table.guests, room.affinities);
-    return { ...table, seats: seatSlots(table), capacity, weakest, level: level(weakest?.score) };
+    const seats = seatSlots(table);
+    const occupied = seats.slice(0, table.guests.length).filter(id => id !== null);
+    const weakest = weakestPair(occupied, room.affinities);
+    return { ...table, seats, capacity, weakest, level: level(weakest?.score) };
   });
   return { ...room, version, tables, unseated: room.guests.filter(g => !seated.has(g.id)).map(g => g.id) };
 }
@@ -111,7 +113,7 @@ function move(room, guestId, destination) {
   if (!target && destination !== 'unseated') throw new InputError('Choose a table or the unseated area.');
   const source = room.tables.find(t => t.guests.includes(guestId));
   if (source === target) {
-    if (target) target.locks[guestId] = seatSlots(target).indexOf(guestId);
+    if (target && !Object.hasOwn(target.locks, guestId)) target.locks[guestId] = target.guests.indexOf(guestId);
     return;
   }
   if (target && target.guests.length >= capacity) throw new InputError(target.name + ' is full. Move a seated guest out first.');
