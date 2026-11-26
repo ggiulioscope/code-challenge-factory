@@ -1,5 +1,9 @@
 # Architecture interview planning
 
+## UI design collaboration
+
+Before implementing a user-facing design choice, give the user a brief summary and two concrete options. Flag the recommended option, explain the tradeoff briefly, and wait for the user's choice. Check in at individual design decisions, especially navigation and how results are displayed.
+
 ## Exercise constraints
 
 - Write all candidate starter code and tests in strict TypeScript. Accept untrusted input as `unknown` and narrow it at the boundary. Prefer inference and validated types over explicit `any`, casts, non-null assertions, or compiler-error suppressions. Run the tests and type checker before sharing an exercise.
