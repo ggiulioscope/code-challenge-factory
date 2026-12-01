@@ -1,0 +1,6 @@
+# Build to budget
+
+1. Confirm the tower budget. Ask one focused question about intended use when it affects the recommendation. Treat the budget as USD before tax and shipping.
+2. Call searchCatalog in tower mode with the agreed workload and budget in cents. Use a supported configuration that suits that workload. If none fits, use the cheapest available complete configuration to explain the limiting price. Be clear if it serves a different workload. If no complete tower is in stock, explain that constraint. Ask what can change.
+3. Call checkBuild with the exact selected items and budget. Revise the selection when appropriate and check it again. Quote only a successfully checked proposal. List each part and its price, explain one tradeoff, and give the total and money left. Include how the processor provides cooling and graphics where relevant. Explain when a new checked proposal replaces a previous quote.
+4. Leave the cart alone until the buyer explicitly asks to add a build. Resolve the reference from the conversation or ask which quote they mean. Pass the corresponding proposal ID to addToCart in proposal mode. If stock changed, explain the rejection and check before offering a new quote.
